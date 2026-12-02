@@ -1,0 +1,194 @@
+import { ArrowLeft, ArrowUpRight, BookMarked, Clock } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MarkdownRenderer } from "@/components/MarkdownRenderer";
+import { isAuthenticated } from "@/lib/auth";
+import { getSiteData } from "@/lib/store";
+import { estimateReadingTime, formatDate, isValidUrl } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const data = await getSiteData();
+  const essay = data.essays.find((e) => e.slug === slug);
+  if (!essay) return { title: "Essay Not Found" };
+  return {
+    title: essay.title,
+    description: essay.excerpt || essay.subtitle,
+  };
+}
+
+export default async function EssayReaderPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const [data, authed] = await Promise.all([getSiteData(), isAuthenticated()]);
+  const essay = data.essays.find((e) => e.slug === slug);
+
+  if (!essay || (essay.status !== "published" && !authed)) {
+    notFound();
+  }
+
+  const readMins = estimateReadingTime(essay.content);
+
+  return (
+    <article className="mx-auto max-w-3xl px-6 py-12 sm:py-16">
+      <div className="mb-8 flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Notebook
+        </Link>
+
+        {authed && (
+          <Link
+            href={`/admin?tab=essays&edit=${essay.id}`}
+            className="font-mono text-xs text-[var(--accent)] hover:underline"
+          >
+            Edit in Dashboard
+          </Link>
+        )}
+      </div>
+
+      {essay.status === "draft" && (
+        <div className="mb-6 rounded-md border border-[var(--burgundy)]/40 bg-[var(--burgundy)]/10 px-4 py-2.5 text-xs font-medium text-[var(--burgundy)]">
+          Draft Preview — This essay is currently unpublished and visible only
+          because you are signed in as the owner.
+        </div>
+      )}
+
+      {/* Header */}
+      <header className="border-b border-[var(--border)] pb-8">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-wider text-[var(--ink-muted)]">
+          <span className="font-medium text-[var(--accent)]">{essay.topic}</span>
+          <span aria-hidden="true">·</span>
+          <time dateTime={essay.publishedAt || essay.updatedAt}>
+            {formatDate(essay.publishedAt || essay.updatedAt)}
+          </time>
+          <span aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5" />
+            {readMins} min read
+          </span>
+        </div>
+
+        <h1 className="mt-4 font-serif text-3xl font-medium leading-[1.18] tracking-tight text-[var(--ink)] sm:text-[2.5rem]">
+          {essay.title}
+        </h1>
+
+        {essay.subtitle && (
+          <p className="mt-4 font-serif text-lg leading-relaxed text-[var(--ink-secondary)]">
+            {essay.subtitle}
+          </p>
+        )}
+
+        {essay.originallyPublishedNote && (
+          <p className="mt-4 text-xs italic text-[var(--ink-muted)]">
+            {isValidUrl(essay.originallyPublishedUrl) ? (
+              <a
+                href={essay.originallyPublishedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--accent)]"
+              >
+                {essay.originallyPublishedNote}
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            ) : (
+              essay.originallyPublishedNote
+            )}
+          </p>
+        )}
+
+        {essay.tags.length > 0 && (
+          <div className="mt-5 flex flex-wrap gap-1.5">
+            {essay.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--ink-secondary)]"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {/* Body */}
+      <div className="py-10">
+        <MarkdownRenderer content={essay.content} />
+      </div>
+
+      {/* Further Reading / Equip Yourself Shelf */}
+      {essay.furtherReading && essay.furtherReading.length > 0 && (
+        <section className="mt-6 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
+          <div className="flex items-center gap-2">
+            <BookMarked className="h-4 w-4 text-[var(--accent)]" />
+            <h2 className="font-serif text-xl font-medium text-[var(--ink)]">
+              Further Reading — Equip Yourself
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            Selected books, papers, and references relevant to this essay.
+          </p>
+
+          <ul className="mt-5 divide-y divide-[var(--border)]">
+            {essay.furtherReading.map((ref) => (
+              <li key={ref.id} className="py-3.5 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="text-sm">
+                    {isValidUrl(ref.url) ? (
+                      <a
+                        href={ref.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-serif text-base font-medium text-[var(--accent)] hover:underline"
+                      >
+                        {ref.title}
+                      </a>
+                    ) : (
+                      <span className="font-serif text-base font-medium text-[var(--ink)]">
+                        {ref.title}
+                      </span>
+                    )}
+                    {ref.author && (
+                      <span className="ml-2 text-xs text-[var(--ink-muted)]">
+                        — {ref.author}
+                      </span>
+                    )}
+                  </div>
+                  {isValidUrl(ref.url) && (
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--accent)] hover:underline"
+                    >
+                      Source
+                      <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+                {ref.note && (
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    {ref.note}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </article>
+  );
+}
