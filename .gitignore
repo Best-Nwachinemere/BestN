@@ -31,8 +31,9 @@ yarn-error.log*
 # local dev database (production uses Supabase)
 /data/db.json
 
-# vercel
+# vercel & netlify
 .vercel
+.netlify
 
 # typescript
 *.tsbuildinfo
