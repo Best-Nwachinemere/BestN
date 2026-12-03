@@ -24,14 +24,50 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://best-nwachinemere.netlify.app";
+
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getSiteData();
+  const title = `${data.profile.name} — AI Governance & Empirical Discourse Researcher`;
   return {
+    metadataBase: new URL(SITE_URL),
     title: {
-      default: `${data.profile.name} — AI Governance & Empirical Discourse Researcher`,
+      default: title,
       template: `%s · ${data.profile.name}`,
     },
     description: data.profile.shortBio,
+    authors: [{ name: data.profile.name, url: SITE_URL }],
+    keywords: [
+      "Best Nwachinemere",
+      "AI Governance",
+      "Empirical Discourse Analysis",
+      "Algorithmic Accountability",
+      "EU AI Act",
+      "CY Cergy Paris Université",
+      "Laboratoire LT2D",
+      "UNKNOWNPATH",
+      "Digital Policy",
+    ],
+    alternates: {
+      canonical: "/",
+    },
+    openGraph: {
+      type: "website",
+      url: SITE_URL,
+      siteName: data.profile.name,
+      title,
+      description: data.profile.shortBio,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: data.profile.shortBio,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
   };
 }
 

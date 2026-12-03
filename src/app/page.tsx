@@ -9,9 +9,12 @@ import {
 import Link from "next/link";
 import { EssayDirectory } from "@/components/EssayDirectory";
 import { getSiteData } from "@/lib/store";
-import { getInitials } from "@/lib/utils";
+import { getInitials, isValidUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://best-nwachinemere.netlify.app";
 
 export default async function HomePage() {
   const data = await getSiteData();
@@ -21,8 +24,42 @@ export default async function HomePage() {
     (a, b) => a.sortOrder - b.sortOrder
   );
 
+  const sameAs = [
+    profile.links.linkedin,
+    profile.links.github,
+    profile.links.medium,
+    profile.links.scholar,
+    profile.links.facebook,
+  ].filter(isValidUrl);
+
+  const personJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: profile.name,
+    url: SITE_URL,
+    jobTitle: "AI Governance & Empirical Discourse Researcher",
+    description: profile.shortBio,
+    affiliation: {
+      "@type": "Organization",
+      name: "CY Cergy Paris Université — Laboratoire LT2D",
+    },
+    ...(profile.profilePhotoUrl
+      ? {
+          image: profile.profilePhotoUrl.startsWith("http")
+            ? profile.profilePhotoUrl
+            : `${SITE_URL}${profile.profilePhotoUrl}`,
+        }
+      : {}),
+    sameAs,
+  };
+
   return (
     <div className="mx-auto max-w-4xl px-6 py-12 sm:py-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+      />
+
       {/* Editorial Hero */}
       <section className="border-b border-[var(--border)] pb-12">
         <div className="flex flex-col gap-7 sm:flex-row sm:items-start">
@@ -111,60 +148,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Core Research Interests */}
-      {sortedInterests.length > 0 && (
-        <section className="border-b border-[var(--border)] py-12">
-          <div className="mb-6 flex items-baseline justify-between gap-4">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--ink-muted)]">
-                Research Agenda
-              </p>
-              <h2 className="mt-1 font-serif text-2xl font-medium text-[var(--ink)]">
-                Core Areas of Inquiry
-              </h2>
-            </div>
-            <Link
-              href="/research"
-              className="text-xs font-medium text-[var(--accent)] hover:underline"
-            >
-              View outputs →
-            </Link>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {sortedInterests.map((interest, idx) => (
-              <div
-                key={interest.id}
-                className={`rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 transition-all duration-200 hover:-translate-y-[1px] hover:border-[var(--rose)]/45 hover:shadow-sm ${
-                  sortedInterests.length % 2 === 1 &&
-                  idx === sortedInterests.length - 1
-                    ? "sm:col-span-2"
-                    : ""
-                }`}
-              >
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="font-mono text-[10px] tracking-widest text-[var(--rose)]">
-                    0{idx + 1}
-                  </span>
-                  <span className="h-px flex-1 bg-[var(--border)]" />
-                </div>
-                <h3 className="font-serif text-lg font-medium leading-snug text-[var(--ink)]">
-                  {interest.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {interest.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Editorial Notebook / Essays */}
-      <section id="notebook" className="pt-12">
+      {/* Editorial Notebook / Essays (Front and Center) */}
+      <section id="notebook" className="border-b border-[var(--border)] py-12">
         <div className="mb-6 flex items-baseline justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--ink-muted)]">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--rose)]">
               Editorial Notebook
             </p>
             <h2 className="mt-1 font-serif text-2xl font-medium text-[var(--ink)]">
@@ -181,6 +169,55 @@ export default async function HomePage() {
 
         <EssayDirectory essays={publishedEssays} />
       </section>
+
+      {/* Core Research Interests (Compact, Below Notebook) */}
+      {sortedInterests.length > 0 && (
+        <section className="pt-10">
+          <div className="mb-5 flex items-baseline justify-between gap-4">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--ink-muted)]">
+                Research Agenda
+              </p>
+              <h2 className="mt-1 font-serif text-xl font-medium text-[var(--ink)]">
+                Core Areas of Inquiry
+              </h2>
+            </div>
+            <Link
+              href="/research"
+              className="text-xs font-medium text-[var(--accent)] hover:underline"
+            >
+              View outputs →
+            </Link>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {sortedInterests.map((interest, idx) => (
+              <div
+                key={interest.id}
+                className={`rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 transition-all duration-200 hover:-translate-y-[1px] hover:border-[var(--rose)]/45 hover:shadow-sm ${
+                  sortedInterests.length % 2 === 1 &&
+                  idx === sortedInterests.length - 1
+                    ? "sm:col-span-2"
+                    : ""
+                }`}
+              >
+                <div className="mb-1.5 flex items-center gap-2">
+                  <span className="font-mono text-[10px] tracking-widest text-[var(--rose)]">
+                    0{idx + 1}
+                  </span>
+                  <span className="h-px flex-1 bg-[var(--border)]" />
+                </div>
+                <h3 className="font-serif text-base font-medium leading-snug text-[var(--ink)]">
+                  {interest.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  {interest.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

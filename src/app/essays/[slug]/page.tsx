@@ -9,6 +9,9 @@ import { estimateReadingTime, formatDate, isValidUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://best-nwachinemere.netlify.app";
+
 export async function generateMetadata({
   params,
 }: {
@@ -18,9 +21,29 @@ export async function generateMetadata({
   const data = await getSiteData();
   const essay = data.essays.find((e) => e.slug === slug);
   if (!essay) return { title: "Essay Not Found" };
+  const description = essay.excerpt || essay.subtitle || data.profile.shortBio;
   return {
     title: essay.title,
-    description: essay.excerpt || essay.subtitle,
+    description,
+    keywords: [essay.topic, ...essay.tags, data.profile.name],
+    alternates: {
+      canonical: `/essays/${essay.slug}`,
+    },
+    openGraph: {
+      type: "article",
+      url: `${SITE_URL}/essays/${essay.slug}`,
+      title: essay.title,
+      description,
+      publishedTime: essay.publishedAt || undefined,
+      modifiedTime: essay.updatedAt,
+      authors: [data.profile.name],
+      tags: essay.tags,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: essay.title,
+      description,
+    },
   };
 }
 
@@ -39,8 +62,28 @@ export default async function EssayReaderPage({
 
   const readMins = estimateReadingTime(essay.content);
 
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: essay.title,
+    description: essay.excerpt || essay.subtitle,
+    datePublished: essay.publishedAt || essay.updatedAt,
+    dateModified: essay.updatedAt,
+    author: {
+      "@type": "Person",
+      name: data.profile.name,
+      url: SITE_URL,
+    },
+    mainEntityOfPage: `${SITE_URL}/essays/${essay.slug}`,
+    keywords: [essay.topic, ...essay.tags].join(", "),
+  };
+
   return (
     <article className="mx-auto max-w-3xl px-6 py-12 sm:py-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
       <div className="mb-8 flex items-center justify-between gap-4">
         <Link
           href="/"

@@ -72,6 +72,9 @@ export function EssaysTab({
   const [previewMode, setPreviewMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
+  const [linkLabel, setLinkLabel] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -480,11 +483,26 @@ export function EssaysTab({
               </button>
               <button
                 type="button"
-                title="Link"
-                onClick={() => insertAtCursor("[", "](https://)", "link text")}
-                className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+                title="Insert Link"
+                onClick={() => {
+                  const el = textareaRef.current;
+                  if (el && editing) {
+                    const sel = editing.content.slice(
+                      el.selectionStart,
+                      el.selectionEnd
+                    );
+                    if (sel) setLinkLabel(sel);
+                  }
+                  setLinkPopoverOpen((v) => !v);
+                }}
+                className={`inline-flex items-center gap-1 rounded px-2 py-1.5 text-xs ${
+                  linkPopoverOpen
+                    ? "bg-[var(--accent)] text-white dark:text-[#111214]"
+                    : "text-[var(--ink-secondary)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+                }`}
               >
                 <LinkIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">Link</span>
               </button>
             </div>
 
@@ -507,6 +525,50 @@ export function EssaysTab({
               </button>
             </div>
           </div>
+
+          {linkPopoverOpen && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--bg)] px-3 py-2.5">
+              <input
+                type="text"
+                value={linkLabel}
+                onChange={(e) => setLinkLabel(e.target.value)}
+                placeholder="Link text (e.g. EU AI Act)"
+                className="min-w-[160px] flex-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+              />
+              <input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://example.com"
+                className="min-w-[200px] flex-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const rawUrl = linkUrl.trim();
+                  if (!rawUrl) return;
+                  const finalUrl = /^https?:\/\//i.test(rawUrl)
+                    ? rawUrl
+                    : `https://${rawUrl}`;
+                  const label = linkLabel.trim() || rawUrl;
+                  insertAtCursor(`[${label}](${finalUrl})`);
+                  setLinkLabel("");
+                  setLinkUrl("");
+                  setLinkPopoverOpen(false);
+                }}
+                className="rounded bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)] dark:text-[#111214]"
+              >
+                Insert Link
+              </button>
+              <button
+                type="button"
+                onClick={() => setLinkPopoverOpen(false)}
+                className="rounded border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
 
           {previewMode ? (
             <div className="min-h-[360px] p-6 sm:p-8">
