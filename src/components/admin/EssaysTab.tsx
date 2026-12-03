@@ -37,6 +37,7 @@ const TOPIC_SUGGESTIONS = [
   "Political Philosophy",
   "Computational Discourse",
   "Digital Policy",
+  "Stories & Reflections",
 ];
 
 function createBlankEssay(): Essay {
@@ -242,6 +243,41 @@ export function EssaysTab({
     });
   };
 
+  const openLinkPopover = () => {
+    const el = textareaRef.current;
+    if (el && editing) {
+      const sel = editing.content.slice(el.selectionStart, el.selectionEnd);
+      if (sel) setLinkLabel(sel);
+    }
+    setLinkPopoverOpen(true);
+  };
+
+  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const mod = e.metaKey || e.ctrlKey;
+    if (!mod) return;
+    const key = e.key.toLowerCase();
+
+    if (key === "b") {
+      e.preventDefault();
+      insertAtCursor("**", "**", "bold text");
+    } else if (key === "i") {
+      e.preventDefault();
+      insertAtCursor("*", "*", "italic text");
+    } else if (key === "k") {
+      e.preventDefault();
+      openLinkPopover();
+    } else if (key === "s") {
+      e.preventDefault();
+      void handleSave(editing?.status === "published" ? "published" : "draft");
+    } else if (e.shiftKey && (key === "2" || key === "@")) {
+      e.preventDefault();
+      insertAtCursor("\n## ", "\n", "Section Heading");
+    } else if (e.shiftKey && (key === "3" || key === "#")) {
+      e.preventDefault();
+      insertAtCursor("\n### ", "\n", "Subheading");
+    }
+  };
+
   // Distraction-Free Notebook Editor View
   if (editing) {
     const readMins = estimateReadingTime(editing.content);
@@ -435,7 +471,7 @@ export function EssaysTab({
             <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
-                title="Heading 2"
+                title="Heading 2 (⌘⇧2)"
                 onClick={() => insertAtCursor("\n## ", "\n", "Section Heading")}
                 className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
               >
@@ -443,7 +479,7 @@ export function EssaysTab({
               </button>
               <button
                 type="button"
-                title="Heading 3"
+                title="Heading 3 (⌘⇧3)"
                 onClick={() => insertAtCursor("\n### ", "\n", "Subheading")}
                 className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
               >
@@ -451,7 +487,7 @@ export function EssaysTab({
               </button>
               <button
                 type="button"
-                title="Bold"
+                title="Bold (⌘B)"
                 onClick={() => insertAtCursor("**", "**", "bold text")}
                 className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
               >
@@ -459,7 +495,7 @@ export function EssaysTab({
               </button>
               <button
                 type="button"
-                title="Italic"
+                title="Italic (⌘I)"
                 onClick={() => insertAtCursor("*", "*", "italic text")}
                 className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
               >
@@ -483,17 +519,13 @@ export function EssaysTab({
               </button>
               <button
                 type="button"
-                title="Insert Link"
+                title="Insert Link (⌘K)"
                 onClick={() => {
-                  const el = textareaRef.current;
-                  if (el && editing) {
-                    const sel = editing.content.slice(
-                      el.selectionStart,
-                      el.selectionEnd
-                    );
-                    if (sel) setLinkLabel(sel);
+                  if (linkPopoverOpen) {
+                    setLinkPopoverOpen(false);
+                  } else {
+                    openLinkPopover();
                   }
-                  setLinkPopoverOpen((v) => !v);
                 }}
                 className={`inline-flex items-center gap-1 rounded px-2 py-1.5 text-xs ${
                   linkPopoverOpen
@@ -583,10 +615,11 @@ export function EssaysTab({
               ref={textareaRef}
               rows={18}
               value={editing.content}
+              onKeyDown={handleEditorKeyDown}
               onChange={(e) =>
                 setEditing({ ...editing, content: e.target.value })
               }
-              placeholder="Write in clean Markdown... Use ## for section headings, > for quotes, and the upload button above to embed charts or images."
+              placeholder="Write cleanly here... Shortcuts: ⌘B Bold, ⌘I Italic, ⌘K Link, ⌘⇧2 Heading, ⌘S Save. Use ## for section headings and > for pull quotes."
               className="w-full resize-y bg-[var(--surface)] p-6 font-serif text-base leading-relaxed text-[var(--ink)] outline-none"
             />
           )}
