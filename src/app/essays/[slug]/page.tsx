@@ -62,6 +62,30 @@ export default async function EssayReaderPage({
 
   const readMins = estimateReadingTime(essay.content);
 
+  // Build smart "Continue Reading" recommendations (same topic/tags first, then latest)
+  const essayTagsLower = new Set(essay.tags.map((t) => t.toLowerCase()));
+  const otherPublished = data.essays
+    .filter((e) => e.status === "published" && e.id !== essay.id)
+    .map((candidate) => {
+      let score = 0;
+      if (
+        candidate.topic &&
+        essay.topic &&
+        candidate.topic.toLowerCase() === essay.topic.toLowerCase()
+      ) {
+        score += 3;
+      }
+      for (const tag of candidate.tags) {
+        if (essayTagsLower.has(tag.toLowerCase())) score += 1;
+      }
+      const ts = new Date(candidate.publishedAt || candidate.updatedAt).getTime();
+      return { essay: candidate, score, ts };
+    })
+    .sort((a, b) => b.score - a.score || b.ts - a.ts);
+
+  const relatedEssays = otherPublished.slice(0, 3);
+  const hasTopicMatch = relatedEssays.some((r) => r.score > 0);
+
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -230,6 +254,61 @@ export default async function EssayReaderPage({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {/* Continuous Reading — Related / More from the Notebook */}
+      {relatedEssays.length > 0 && (
+        <section className="mt-12 border-t border-[var(--border)] pt-10">
+          <div className="flex items-baseline justify-between gap-4">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--rose)]">
+                Continue Reading
+              </p>
+              <h2 className="mt-1 font-serif text-2xl font-medium text-[var(--ink)]">
+                {hasTopicMatch ? "Related Essays & Notes" : "More from the Notebook"}
+              </h2>
+            </div>
+            <Link
+              href="/#notebook"
+              className="text-xs font-medium text-[var(--accent)] hover:underline"
+            >
+              All essays →
+            </Link>
+          </div>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {relatedEssays.map(({ essay: next }) => (
+              <Link
+                key={next.id}
+                href={`/essays/${next.slug}`}
+                className="group flex flex-col justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 transition-all duration-200 hover:-translate-y-[1px] hover:border-[var(--rose)]/50 hover:shadow-sm"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                    <span className="font-medium text-[var(--accent)]">
+                      {next.topic}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{estimateReadingTime(next.content)} min read</span>
+                  </div>
+                  <h3 className="mt-2 font-serif text-lg font-medium leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--accent)]">
+                    {next.title}
+                  </h3>
+                  {(next.excerpt || next.subtitle) && (
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                      {next.excerpt || next.subtitle}
+                    </p>
+                  )}
+                </div>
+
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)]">
+                  Read next
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
     </article>
